@@ -6,7 +6,7 @@ const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
-const serviceAccount = require('./emp-management-40a60-firebase-adminsdk-fbsvc-2392695538.json');
+const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
 
 initializeApp({
   credential: cert(serviceAccount),
@@ -18,17 +18,14 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Health check
 app.get('/', (req, res) => {
   res.json({ status: 'Employee Management Backend Running!' });
 });
 
-// Send notification to all users
 app.post('/send-notification', async (req, res) => {
   try {
     const { title, body } = req.body;
 
-    // Get all FCM tokens from Firestore
     const usersSnapshot = await db.collection('users').get();
     const tokens = [];
 
@@ -43,16 +40,12 @@ app.post('/send-notification', async (req, res) => {
       return res.json({ success: true, message: 'No devices registered' });
     }
 
-    // Send to all tokens using FCM V1 API
     const results = [];
     for (const token of tokens) {
       try {
         const result = await getMessaging().send({
           token: token,
-          notification: {
-            title: title,
-            body: body,
-          },
+          notification: { title, body },
           android: {
             priority: 'high',
             notification: {
@@ -62,8 +55,7 @@ app.post('/send-notification', async (req, res) => {
           },
           webpush: {
             notification: {
-              title: title,
-              body: body,
+              title, body,
               icon: '/icons/Icon-192.png',
             },
           },
